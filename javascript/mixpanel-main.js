@@ -6,6 +6,19 @@ import { MixpanelPersistent } from "./mixpanel-persistent";
 import { MixpanelLogger } from "mixpanel-react-native/javascript/mixpanel-logger";
 import packageJson from "mixpanel-react-native/package.json";
 
+const SCREEN_VIEW_EVENT_NAME = "$mp_mobile_screen_view";
+
+const compactProperties = (properties) =>
+  Object.entries(properties).reduce((result, [key, value]) => {
+    if (value !== null && value !== undefined) {
+      result[key] = value;
+    }
+    return result;
+  }, {});
+
+const isNonEmptyObject = (value) =>
+  Boolean(value) && typeof value === "object" && Object.keys(value).length > 0;
+
 export default class MixpanelMain {
   constructor(token, trackAutomaticEvents, storage) {
     this.token = token;
@@ -70,6 +83,48 @@ export default class MixpanelMain {
     await this.mixpanelPersistent.reset(token);
   }
 
+  async _ensurePropertiesLoaded(token) {
+    if (!this.mixpanelPersistent.getSuperProperties(token)) {
+      await this.mixpanelPersistent.loadSuperProperties(token);
+    }
+
+    if (!this.mixpanelPersistent.getTectonicContext(token)) {
+      await this.mixpanelPersistent.loadTectonicContext(token);
+    }
+  }
+
+  _getIdentityProperties(token) {
+    return compactProperties({
+      distinct_id: this.mixpanelPersistent.getDistinctId(token),
+      $device_id: this.mixpanelPersistent.getDeviceId(token),
+      $user_id: this.mixpanelPersistent.getUserId(token),
+    });
+  }
+
+  _getStableProperties(token) {
+    return {
+      ...compactProperties(this.getMetaData()),
+      ...compactProperties(this.mixpanelPersistent.getTectonicContext(token) || {}),
+      ...compactProperties(this.mixpanelPersistent.getSuperProperties(token) || {}),
+      ...this._getIdentityProperties(token),
+    };
+  }
+
+  _getScreenContextProperties(screenContext) {
+    if (!screenContext || typeof screenContext !== "object") {
+      return {};
+    }
+
+    const currentUrlParams = isNonEmptyObject(screenContext.currentUrlParams)
+      ? screenContext.currentUrlParams
+      : undefined;
+
+    return compactProperties({
+      currentUrl: screenContext.currentUrl,
+      currentUrlParams,
+    });
+  }
+
   async track(token, eventName, properties) {
     if (this.mixpanelPersistent.getOptedOut(token)) {
       MixpanelLogger.log(
@@ -84,20 +139,13 @@ export default class MixpanelMain {
       `Track '${eventName}' with properties`,
       properties
     );
-    const superProperties = this.mixpanelPersistent.getSuperProperties(token);
-    const identityProps = {
-      distinct_id: this.mixpanelPersistent.getDistinctId(token),
-      $device_id: this.mixpanelPersistent.getDeviceId(token),
-      $user_id: this.mixpanelPersistent.getUserId(token),
-    };
+    await this._ensurePropertiesLoaded(token);
     const eventElapsedTime = await this.eventElapsedTime(token, eventName);
     const eventProperties = Object.freeze({
       token,
       time: Date.now(),
-      ...this.getMetaData(),
-      ...superProperties,
+      ...this._getStableProperties(token),
       ...properties,
-      ...identityProps,
       ...(eventElapsedTime !== null && {
         $duration: eventElapsedTime,
       }),
@@ -115,6 +163,21 @@ export default class MixpanelMain {
       await this.mixpanelPersistent.persistTimeEvents(token);
     }
     await this.core.addToMixpanelQueue(token, MixpanelType.EVENTS, eventData);
+  }
+
+  async trackScreenView(token, screenName, properties, screenContext) {
+    MixpanelLogger.log(
+      token,
+      `Track screen view '${screenName}' with properties`,
+      properties,
+      screenContext
+    );
+
+    return this.track(token, SCREEN_VIEW_EVENT_NAME, {
+      ...properties,
+      screen_name: screenName,
+      ...this._getScreenContextProperties(screenContext),
+    });
   }
 
   setLoggingEnabled(token, loggingEnabled) {
@@ -265,6 +328,45 @@ export default class MixpanelMain {
       await this.mixpanelPersistent.loadSuperProperties(token);
     }
     return this.mixpanelPersistent.getSuperProperties(token);
+  }
+
+  async getProperties(token) {
+    if (!this.mixpanelPersistent.getDistinctId(token)) {
+      await this.mixpanelPersistent.loadIdentity(token);
+    }
+
+    await this._ensurePropertiesLoaded(token);
+
+    return this._getStableProperties(token);
+  }
+
+  async setTectonicContext(token, context) {
+    MixpanelLogger.log(token, `Set Tectonic context:`, context);
+
+    await this._ensurePropertiesLoaded(token);
+    const currentContext = this.mixpanelPersistent.getTectonicContext(token) || {};
+    const updatedContext = { ...currentContext };
+
+    Object.entries(context || {}).forEach(([key, value]) => {
+      if (value === undefined) {
+        return;
+      }
+
+      if (value === null) {
+        delete updatedContext[key];
+        return;
+      }
+
+      updatedContext[key] = value;
+    });
+
+    this.mixpanelPersistent.updateTectonicContext(token, updatedContext);
+    await this.mixpanelPersistent.persistTectonicContext(token);
+  }
+
+  async clearTectonicContext(token) {
+    MixpanelLogger.log(token, `Clear Tectonic context`);
+    await this.mixpanelPersistent.clearTectonicContext(token);
   }
 
   async clearSuperProperties(token) {

@@ -14,6 +14,8 @@ export const getOptedOutKey = (token) => `MIXPANEL_${token}_OPT_OUT`;
 export const getSuperPropertiesKey = (token) =>
   `MIXPANEL_${token}_SUPER_PROPERTIES`;
 export const getTimeEventsKey = (token) => `MIXPANEL_${token}_TIME_EVENTS`;
+export const getTectonicContextKey = (token) =>
+  `MIXPANEL_${token}_TECTONIC_CONTEXT`;
 export const getAppHasOpenedBeforeKey = (token) =>
   `MIXPANEL_${token}_APP_HAS_OPENED_BEFORE`;
 

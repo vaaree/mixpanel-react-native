@@ -159,6 +159,64 @@ const mixpanel = new Mixpanel(
 
 This will activate JavaScript mode.
 
+#### Tectonic JavaScript mode helpers
+
+This fork adds JavaScript-mode-only helpers for persisting mobile referrer context and tracking screen views with non-persistent route context.
+
+```js
+import { Mixpanel } from "mixpanel-react-native";
+
+const trackAutomaticEvents = false;
+const useNative = false;
+const mixpanel = new Mixpanel(
+  "YOUR_MIXPANEL_TOKEN",
+  trackAutomaticEvents,
+  useNative
+);
+
+await mixpanel.init();
+```
+
+Persist inbound context from deep links or notification opens:
+
+```js
+await mixpanel.setTectonicContext({
+  referrer: "notification-open",
+  heimdallReferrer: {
+    source: "push",
+    campaign: "summer-sale",
+  },
+});
+```
+
+Track screen views with current route context. `currentUrl` and `currentUrlParams` are attached to the event only and are not persisted:
+
+```js
+await mixpanel.trackScreenView(
+  "home",
+  { module: "hero-banner" },
+  {
+    currentUrl: "vaaree://home?collection=living",
+    currentUrlParams: {
+      collection: "living",
+    },
+  }
+);
+```
+
+Inspect the stable merged properties currently known to the JavaScript-mode SDK:
+
+```js
+const properties = await mixpanel.getProperties();
+console.log(properties);
+```
+
+Clear persisted Tectonic context explicitly when needed:
+
+```js
+await mixpanel.clearTectonicContext();
+```
+
 👋 👋 Tell us about the Mixpanel developer experience! [https://www.mixpanel.com/devnps](https://www.mixpanel.com/devnps) 👍 👎
 
 ## FAQ

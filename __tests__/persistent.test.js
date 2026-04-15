@@ -102,3 +102,137 @@ describe("MixpanelPersistent - UUID Generation", () => {
     expect(mixpanelPersistent.getDeviceId(token)).toBe(existingDeviceId);
   });
 });
+
+describe("MixpanelPersistent - Tectonic context and safe parsing", () => {
+  const token = "test-token";
+  const superPropertiesKey = `MIXPANEL_${token}_SUPER_PROPERTIES`;
+  const tectonicContextKey = `MIXPANEL_${token}_TECTONIC_CONTEXT`;
+  const deviceIdKey = `MIXPANEL_${token}_DEVICE_ID`;
+  const distinctIdKey = `MIXPANEL_${token}_DISTINCT_ID`;
+
+  beforeEach(() => {
+    jest.resetModules();
+    jest.clearAllMocks();
+  });
+
+  it("should safely fall back when super properties and tectonic context JSON are corrupt", async () => {
+    jest.doMock("mixpanel-react-native/javascript/mixpanel-storage", () => ({
+      AsyncStorageAdapter: jest.fn().mockImplementation(() => ({
+        getItem: jest.fn().mockImplementation((key) => {
+          if (key === superPropertiesKey || key === tectonicContextKey) {
+            return Promise.resolve("not-json");
+          }
+          return Promise.resolve(null);
+        }),
+        setItem: jest.fn().mockResolvedValue(undefined),
+        removeItem: jest.fn().mockResolvedValue(undefined),
+      })),
+    }));
+
+    const {
+      MixpanelPersistent,
+    } = require("mixpanel-react-native/javascript/mixpanel-persistent");
+
+    MixpanelPersistent.instance = null;
+    const mixpanelPersistent = MixpanelPersistent.getInstance(null, token);
+
+    await mixpanelPersistent.loadSuperProperties(token);
+    await mixpanelPersistent.loadTectonicContext(token);
+
+    expect(mixpanelPersistent.getSuperProperties(token)).toEqual({});
+    expect(mixpanelPersistent.getTectonicContext(token)).toEqual({});
+  });
+
+  it("should persist tectonic context across repeated initialization", async () => {
+    const storageData = new Map([
+      [deviceIdKey, "device-123"],
+      [distinctIdKey, "$device:device-123"],
+    ]);
+
+    jest.doMock("mixpanel-react-native/javascript/mixpanel-storage", () => ({
+      AsyncStorageAdapter: jest.fn().mockImplementation(() => ({
+        getItem: jest.fn().mockImplementation((key) =>
+          Promise.resolve(storageData.has(key) ? storageData.get(key) : null)
+        ),
+        setItem: jest.fn().mockImplementation((key, value) => {
+          storageData.set(key, value);
+          return Promise.resolve(undefined);
+        }),
+        removeItem: jest.fn().mockImplementation((key) => {
+          storageData.delete(key);
+          return Promise.resolve(undefined);
+        }),
+      })),
+    }));
+
+    const {
+      MixpanelPersistent,
+    } = require("mixpanel-react-native/javascript/mixpanel-persistent");
+
+    MixpanelPersistent.instance = null;
+    let mixpanelPersistent = MixpanelPersistent.getInstance(null, token);
+    await mixpanelPersistent.loadTectonicContext(token);
+    mixpanelPersistent.updateTectonicContext(token, {
+      referrer: "deep-link",
+      heimdallReferrer: "heimdall-link",
+    });
+    await mixpanelPersistent.persistTectonicContext(token);
+
+    MixpanelPersistent.instance = null;
+    mixpanelPersistent = MixpanelPersistent.getInstance(null, token);
+    await mixpanelPersistent.initializationCompletePromise(token);
+
+    expect(mixpanelPersistent.getTectonicContext(token)).toEqual({
+      referrer: "deep-link",
+      heimdallReferrer: "heimdall-link",
+    });
+  });
+
+  it("should clear tectonic context on reset", async () => {
+    const storageData = new Map([
+      [deviceIdKey, "device-123"],
+      [distinctIdKey, "$device:device-123"],
+      [
+        tectonicContextKey,
+        JSON.stringify({
+          referrer: "deep-link",
+          heimdallReferrer: "heimdall-link",
+        }),
+      ],
+    ]);
+
+    jest.doMock("mixpanel-react-native/javascript/mixpanel-storage", () => ({
+      AsyncStorageAdapter: jest.fn().mockImplementation(() => ({
+        getItem: jest.fn().mockImplementation((key) =>
+          Promise.resolve(storageData.has(key) ? storageData.get(key) : null)
+        ),
+        setItem: jest.fn().mockImplementation((key, value) => {
+          storageData.set(key, value);
+          return Promise.resolve(undefined);
+        }),
+        removeItem: jest.fn().mockImplementation((key) => {
+          storageData.delete(key);
+          return Promise.resolve(undefined);
+        }),
+      })),
+    }));
+
+    const {
+      MixpanelPersistent,
+    } = require("mixpanel-react-native/javascript/mixpanel-persistent");
+
+    MixpanelPersistent.instance = null;
+    const mixpanelPersistent = MixpanelPersistent.getInstance(null, token);
+    await mixpanelPersistent.initializationCompletePromise(token);
+
+    expect(mixpanelPersistent.getTectonicContext(token)).toEqual({
+      referrer: "deep-link",
+      heimdallReferrer: "heimdall-link",
+    });
+
+    await mixpanelPersistent.reset(token);
+
+    expect(storageData.has(tectonicContextKey)).toBe(false);
+    expect(mixpanelPersistent.getTectonicContext(token)).toEqual({});
+  });
+});

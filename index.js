@@ -22,6 +22,7 @@ const PARAMS = {
   DISTINCT_ID: "distinctId",
   ALIAS: "alias",
   EVENT_NAME: "eventName",
+  SCREEN_NAME: "screenName",
   GROUP_KEY: "groupKey",
   PROPERTIES: "properties",
   PROPERTY_NAME: "propertyName",
@@ -57,6 +58,16 @@ export class Mixpanel {
     }
 
     this.mixpanelImpl = new MixpanelMain(token, trackAutomaticEvents, storage);
+  }
+
+  _getJavaScriptModeMethod(methodName) {
+    if (typeof this.mixpanelImpl[methodName] !== "function") {
+      throw new Error(
+        `${methodName} is only available in JavaScript mode (useNative=false).`
+      );
+    }
+
+    return this.mixpanelImpl[methodName].bind(this.mixpanelImpl);
   }
 
   /**
@@ -299,6 +310,33 @@ export class Mixpanel {
   }
 
   /**
+   * Track a mobile screen view event in JavaScript mode.
+   *
+   * @param {string} screenName The logical screen name.
+   * @param {object} properties Additional screen event properties.
+   * @param {object} screenContext Non-persistent current screen context.
+   * @returns {Promise<void>} A promise that resolves when the event is queued.
+   */
+  trackScreenView(screenName, properties, screenContext) {
+    if (!StringHelper.isValid(screenName)) {
+      StringHelper.raiseError(PARAMS.SCREEN_NAME);
+    }
+    if (!ObjectHelper.isValidOrUndefined(properties)) {
+      ObjectHelper.raiseError(PARAMS.PROPERTIES);
+    }
+    if (!ObjectHelper.isValidOrUndefined(screenContext)) {
+      ObjectHelper.raiseError("screenContext");
+    }
+
+    return this._getJavaScriptModeMethod("trackScreenView")(
+      this.token,
+      screenName,
+      properties || {},
+      screenContext
+    );
+  }
+
+  /**
    * Returns a Mixpanel People object that can be used to set and increment
    * People Analytics properties.
    *
@@ -486,6 +524,41 @@ export class Mixpanel {
    */
   getSuperProperties() {
     return this.mixpanelImpl.getSuperProperties(this.token);
+  }
+
+  /**
+   * Returns merged stable properties in JavaScript mode.
+   *
+   * @return {Promise<object>} Stable properties for this Mixpanel instance.
+   */
+  getProperties() {
+    return this._getJavaScriptModeMethod("getProperties")(this.token);
+  }
+
+  /**
+   * Persist Tectonic context in JavaScript mode.
+   *
+   * @param {object} context Context properties to persist.
+   * @returns {Promise<void>} A promise that resolves when the context is stored.
+   */
+  setTectonicContext(context) {
+    if (!ObjectHelper.isValid(context)) {
+      ObjectHelper.raiseError(PARAMS.PROPERTIES);
+    }
+
+    return this._getJavaScriptModeMethod("setTectonicContext")(
+      this.token,
+      context
+    );
+  }
+
+  /**
+   * Clear persisted Tectonic context in JavaScript mode.
+   *
+   * @returns {Promise<void>} A promise that resolves when the context is removed.
+   */
+  clearTectonicContext() {
+    return this._getJavaScriptModeMethod("clearTectonicContext")(this.token);
   }
 
   /**

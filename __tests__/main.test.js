@@ -30,6 +30,10 @@ jest.mock("mixpanel-react-native/javascript/mixpanel-persistent", () => {
             superProp1: "value1",
             superProp2: "value2",
           }),
+          getTectonicContext: jest.fn().mockReturnValue({
+            referrer: "push-open",
+            heimdallReferrer: "heimdall-open",
+          }),
           getDistinctId: jest.fn().mockReturnValue("distinct-id-mock"),
           getDeviceId: jest.fn().mockReturnValue("device-id-mock"),
           getUserId: jest.fn().mockReturnValue("user-id-mock"),
@@ -48,6 +52,10 @@ jest.mock("mixpanel-react-native/javascript/mixpanel-persistent", () => {
           persistUserId: jest.fn(),
           loadSuperProperties: jest.fn(),
           persistSuperProperties: jest.fn(),
+          loadTectonicContext: jest.fn(),
+          updateTectonicContext: jest.fn(),
+          persistTectonicContext: jest.fn(),
+          clearTectonicContext: jest.fn(),
           loadOptedOut: jest.fn(),
           persistOptedOut: jest.fn(),
           loadIdentity: jest.fn(),
@@ -277,6 +285,63 @@ describe("MixpanelMain", () => {
     ).toHaveBeenCalledWith(token);
   });
 
+  it("should return merged stable properties from getProperties", async () => {
+    const properties = await mixpanelMain.getProperties(token);
+
+    expect(properties).toEqual(
+      expect.objectContaining({
+        mp_lib: "react-native",
+        $lib_version: expect.any(String),
+        distinct_id: "distinct-id-mock",
+        $device_id: "device-id-mock",
+        $user_id: "user-id-mock",
+        superProp1: "value1",
+        superProp2: "value2",
+        company_id: [222],
+        referrer: "push-open",
+        heimdallReferrer: "heimdall-open",
+      })
+    );
+    expect(properties.currentUrl).toBeUndefined();
+    expect(properties.currentUrlParams).toBeUndefined();
+  });
+
+  it("should persist merged tectonic context", async () => {
+    await mixpanelMain.setTectonicContext(token, {
+      referrer: "deep-link",
+      heimdallReferrer: "heimdall-link",
+    });
+
+    expect(
+      mixpanelMain.mixpanelPersistent.updateTectonicContext
+    ).toHaveBeenCalledWith(token, {
+      referrer: "deep-link",
+      heimdallReferrer: "heimdall-link",
+    });
+    expect(
+      mixpanelMain.mixpanelPersistent.persistTectonicContext
+    ).toHaveBeenCalledWith(token);
+  });
+
+  it("should allow null tectonic context values to clear persisted keys", async () => {
+    await mixpanelMain.setTectonicContext(token, {
+      referrer: null,
+    });
+
+    expect(
+      mixpanelMain.mixpanelPersistent.updateTectonicContext
+    ).toHaveBeenCalledWith(token, {
+      heimdallReferrer: "heimdall-open",
+    });
+  });
+
+  it("should clear tectonic context", async () => {
+    await mixpanelMain.clearTectonicContext(token);
+    expect(
+      mixpanelMain.mixpanelPersistent.clearTectonicContext
+    ).toHaveBeenCalledWith(token);
+  });
+
   it("should send correct payload on track event", async () => {
     const eventName = "Test Event";
     const eventProperties = { prop1: "value1", prop2: "value2" };
@@ -297,6 +362,61 @@ describe("MixpanelMain", () => {
           distinct_id: "distinct-id-mock",
           superProp1: "value1", // include super properties
           superProp2: "value2",
+          referrer: "push-open",
+          heimdallReferrer: "heimdall-open",
+        }),
+      })
+    );
+  });
+
+  it("should send correct payload on trackScreenView with screen context", async () => {
+    await mixpanelMain.trackScreenView(
+      token,
+      "home",
+      { prop1: "value1" },
+      {
+        currentUrl: "vaaree://home?collection=living",
+        currentUrlParams: {
+          collection: "living",
+        },
+      }
+    );
+
+    expect(mixpanelMain.core.addToMixpanelQueue).toHaveBeenCalledWith(
+      token,
+      MixpanelType.EVENTS,
+      expect.objectContaining({
+        event: "$mp_mobile_screen_view",
+        properties: expect.objectContaining({
+          screen_name: "home",
+          prop1: "value1",
+          currentUrl: "vaaree://home?collection=living",
+          currentUrlParams: {
+            collection: "living",
+          },
+        }),
+      })
+    );
+  });
+
+  it("should omit empty currentUrlParams from trackScreenView", async () => {
+    await mixpanelMain.trackScreenView(
+      token,
+      "search",
+      undefined,
+      {
+        currentUrl: "vaaree://search",
+        currentUrlParams: {},
+      }
+    );
+
+    expect(mixpanelMain.core.addToMixpanelQueue).toHaveBeenCalledWith(
+      token,
+      MixpanelType.EVENTS,
+      expect.objectContaining({
+        event: "$mp_mobile_screen_view",
+        properties: expect.not.objectContaining({
+          currentUrlParams: expect.anything(),
         }),
       })
     );

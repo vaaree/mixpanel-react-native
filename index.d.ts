@@ -1,6 +1,16 @@
 type MixpanelType = any;
 type MixpanelProperties = {[key: string]: MixpanelType};
 
+export type TectonicContext = {
+  referrer?: MixpanelType | null;
+  heimdallReferrer?: MixpanelType | null;
+};
+
+export type ScreenContext = {
+  currentUrl?: string | null;
+  currentUrlParams?: Record<string, MixpanelType> | null;
+};
+
 export type MixpanelAsyncStorage = {
   getItem(key: string): Promise<string | null>;
   setItem(key: string, value: string): Promise<void>;
@@ -38,6 +48,11 @@ export class Mixpanel {
   identify(distinctId: string): Promise<void>;
   alias(alias: string, distinctId: string): void;
   track(eventName: string, properties?: MixpanelProperties): void;
+  trackScreenView(
+    screenName: string,
+    properties?: MixpanelProperties,
+    screenContext?: ScreenContext
+  ): Promise<void>;
   getPeople(): People;
   trackWithGroups(
     eventName: string,
@@ -53,6 +68,9 @@ export class Mixpanel {
   registerSuperPropertiesOnce(properties: MixpanelProperties): void;
   unregisterSuperProperty(propertyName: string): void;
   getSuperProperties(): Promise<MixpanelProperties>;
+  getProperties(): Promise<MixpanelProperties>;
+  setTectonicContext(context: TectonicContext): Promise<void>;
+  clearTectonicContext(): Promise<void>;
   clearSuperProperties(): void;
   timeEvent(eventName: string): void;
   eventElapsedTime(eventName: string): Promise<number>;

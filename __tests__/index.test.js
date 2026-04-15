@@ -472,3 +472,58 @@ test(`it calls MixpanelReactNative group union property`, async () => {
     NativeModules.MixpanelReactNative.groupRemovePropertyValue
   ).toBeCalledWith("token", "company_id", 12345, "prop_key", "334");
 });
+
+test(`it delegates getProperties to JavaScript mode`, async () => {
+  const mixpanel = new Mixpanel("token", false, false);
+  mixpanel.mixpanelImpl = {
+    getProperties: jest.fn().mockResolvedValue({ distinct_id: "abc" }),
+  };
+
+  await mixpanel.getProperties();
+
+  expect(mixpanel.mixpanelImpl.getProperties).toBeCalledWith("token");
+});
+
+test(`it delegates setTectonicContext to JavaScript mode`, async () => {
+  const mixpanel = new Mixpanel("token", false, false);
+  mixpanel.mixpanelImpl = {
+    setTectonicContext: jest.fn().mockResolvedValue(undefined),
+  };
+
+  await mixpanel.setTectonicContext({ referrer: "deep-link" });
+
+  expect(mixpanel.mixpanelImpl.setTectonicContext).toBeCalledWith("token", {
+    referrer: "deep-link",
+  });
+});
+
+test(`it delegates clearTectonicContext to JavaScript mode`, async () => {
+  const mixpanel = new Mixpanel("token", false, false);
+  mixpanel.mixpanelImpl = {
+    clearTectonicContext: jest.fn().mockResolvedValue(undefined),
+  };
+
+  await mixpanel.clearTectonicContext();
+
+  expect(mixpanel.mixpanelImpl.clearTectonicContext).toBeCalledWith("token");
+});
+
+test(`it delegates trackScreenView to JavaScript mode`, async () => {
+  const mixpanel = new Mixpanel("token", false, false);
+  mixpanel.mixpanelImpl = {
+    trackScreenView: jest.fn().mockResolvedValue(undefined),
+  };
+
+  await mixpanel.trackScreenView(
+    "home",
+    { module: "hero" },
+    { currentUrl: "vaaree://home" }
+  );
+
+  expect(mixpanel.mixpanelImpl.trackScreenView).toBeCalledWith(
+    "token",
+    "home",
+    { module: "hero" },
+    { currentUrl: "vaaree://home" }
+  );
+});

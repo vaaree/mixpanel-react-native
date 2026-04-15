@@ -2,6 +2,7 @@ import {
   getDeviceIdKey,
   getDistinctIdKey,
   getSuperPropertiesKey,
+  getTectonicContextKey,
   getTimeEventsKey,
   getOptedOutKey as getOutedOutKey,
   getQueueKey,
@@ -13,6 +14,23 @@ import "react-native-get-random-values"; // Polyfill for crypto.getRandomValues
 import { AsyncStorageAdapter } from "./mixpanel-storage";
 import { v4 as uuidv4 } from "uuid";
 import { MixpanelLogger } from "mixpanel-react-native/javascript/mixpanel-logger";
+
+const safeParseObject = (value, fallback = {}) => {
+  if (!value) {
+    return fallback;
+  }
+
+  try {
+    const parsedValue = JSON.parse(value);
+    return parsedValue &&
+      typeof parsedValue === "object" &&
+      !Array.isArray(parsedValue)
+      ? parsedValue
+      : fallback;
+  } catch {
+    return fallback;
+  }
+};
 
 export class MixpanelPersistent {
   static instance;
@@ -35,6 +53,7 @@ export class MixpanelPersistent {
 
     this.storageAdapter = storageAdapter;
     this._superProperties = {};
+    this._tectonicContext = {};
     this._timeEvents = {};
     this._identity = {};
     this._optedOut = {};
@@ -45,6 +64,7 @@ export class MixpanelPersistent {
     await Promise.all([
       this.loadIdentity(token),
       this.loadSuperProperties(token),
+      this.loadTectonicContext(token),
       this.loadTimeEvents(token),
       this.loadOptOut(token),
       this.loadAppHasOpenedBefore(token),
@@ -190,9 +210,7 @@ export class MixpanelPersistent {
     const superPropertiesString = await this.storageAdapter.getItem(
       getSuperPropertiesKey(token)
     );
-    this._superProperties[token] = superPropertiesString
-      ? JSON.parse(superPropertiesString)
-      : {};
+    this._superProperties[token] = safeParseObject(superPropertiesString, {});
   }
 
   getSuperProperties(token) {
@@ -216,13 +234,48 @@ export class MixpanelPersistent {
     );
   }
 
+  async loadTectonicContext(token) {
+    const tectonicContextString = await this.storageAdapter.getItem(
+      getTectonicContextKey(token)
+    );
+    this._tectonicContext[token] = safeParseObject(tectonicContextString, {});
+  }
+
+  getTectonicContext(token) {
+    return this._tectonicContext[token];
+  }
+
+  updateTectonicContext(token, tectonicContext) {
+    this._tectonicContext = {
+      ...this._tectonicContext,
+      [token]: { ...tectonicContext },
+    };
+  }
+
+  async persistTectonicContext(token) {
+    if (this._tectonicContext[token] === null) {
+      return;
+    }
+
+    await this.storageAdapter.setItem(
+      getTectonicContextKey(token),
+      JSON.stringify(this._tectonicContext[token])
+    );
+  }
+
+  async clearTectonicContext(token) {
+    this._tectonicContext = {
+      ...this._tectonicContext,
+      [token]: {},
+    };
+    await this.storageAdapter.removeItem(getTectonicContextKey(token));
+  }
+
   async loadTimeEvents(token) {
     const timeEventsString = await this.storageAdapter.getItem(
       getTimeEventsKey(token)
     );
-    this._timeEvents[token] = timeEventsString
-      ? JSON.parse(timeEventsString)
-      : {};
+    this._timeEvents[token] = safeParseObject(timeEventsString, {});
   }
 
   getTimeEvents(token) {
@@ -315,9 +368,11 @@ export class MixpanelPersistent {
     await this.storageAdapter.removeItem(getDistinctIdKey(token));
     await this.storageAdapter.removeItem(getUserIdKey(token));
     await this.storageAdapter.removeItem(getSuperPropertiesKey(token));
+    await this.storageAdapter.removeItem(getTectonicContextKey(token));
     await this.storageAdapter.removeItem(getTimeEventsKey(token));
     await this.loadIdentity(token);
     await this.loadSuperProperties(token);
+    await this.loadTectonicContext(token);
     await this.loadTimeEvents(token);
   }
 }
