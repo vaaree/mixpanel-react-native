@@ -174,7 +174,35 @@ describe("MixpanelPersistent - Tectonic context and safe parsing", () => {
     await mixpanelPersistent.loadTectonicContext(token);
     mixpanelPersistent.updateTectonicContext(token, {
       referrer: "deep-link",
-      heimdallReferrer: "heimdall-link",
+      originalReferrer: "https://google.com",
+      landingUrl: "vaaree://home",
+      landingParams: {
+        source: "push",
+      },
+      ttHeimdallUser: {
+        utm: "partner",
+      },
+      ttHeimdallSession: {
+        sid: "session-1",
+      },
+      ttHeimdallReferrer: {
+        ref: "affiliate",
+      },
+      ttHermesClientDeviceId: "hermes-device",
+      ttHermesClientSessionId: "hermes-session",
+      ttHermesClientInstanceId: "hermes-instance",
+      gaClientId: "ga-client",
+      gaSessionId: "ga-session",
+      gaSessionNumber: "2",
+      fbp: "fbp-123",
+      fbc: "fbc-123",
+      ptc: "ptc-123",
+      ttShopifyUserId: "shopify-user",
+      ttShopifySessionId: "shopify-session",
+      clevertapId: "clevertap-123",
+      deltaXIds: {
+        dxid: "delta-x",
+      },
     });
     await mixpanelPersistent.persistTectonicContext(token);
 
@@ -184,7 +212,35 @@ describe("MixpanelPersistent - Tectonic context and safe parsing", () => {
 
     expect(mixpanelPersistent.getTectonicContext(token)).toEqual({
       referrer: "deep-link",
-      heimdallReferrer: "heimdall-link",
+      originalReferrer: "https://google.com",
+      landingUrl: "vaaree://home",
+      landingParams: {
+        source: "push",
+      },
+      ttHeimdallUser: {
+        utm: "partner",
+      },
+      ttHeimdallSession: {
+        sid: "session-1",
+      },
+      ttHeimdallReferrer: {
+        ref: "affiliate",
+      },
+      ttHermesClientDeviceId: "hermes-device",
+      ttHermesClientSessionId: "hermes-session",
+      ttHermesClientInstanceId: "hermes-instance",
+      gaClientId: "ga-client",
+      gaSessionId: "ga-session",
+      gaSessionNumber: "2",
+      fbp: "fbp-123",
+      fbc: "fbc-123",
+      ptc: "ptc-123",
+      ttShopifyUserId: "shopify-user",
+      ttShopifySessionId: "shopify-session",
+      clevertapId: "clevertap-123",
+      deltaXIds: {
+        dxid: "delta-x",
+      },
     });
   });
 
@@ -196,7 +252,35 @@ describe("MixpanelPersistent - Tectonic context and safe parsing", () => {
         tectonicContextKey,
         JSON.stringify({
           referrer: "deep-link",
-          heimdallReferrer: "heimdall-link",
+          originalReferrer: "https://google.com",
+          landingUrl: "vaaree://home",
+          landingParams: {
+            source: "push",
+          },
+          ttHeimdallUser: {
+            utm: "partner",
+          },
+          ttHeimdallSession: {
+            sid: "session-1",
+          },
+          ttHeimdallReferrer: {
+            ref: "affiliate",
+          },
+          ttHermesClientDeviceId: "hermes-device",
+          ttHermesClientSessionId: "hermes-session",
+          ttHermesClientInstanceId: "hermes-instance",
+          gaClientId: "ga-client",
+          gaSessionId: "ga-session",
+          gaSessionNumber: "2",
+          fbp: "fbp-123",
+          fbc: "fbc-123",
+          ptc: "ptc-123",
+          ttShopifyUserId: "shopify-user",
+          ttShopifySessionId: "shopify-session",
+          clevertapId: "clevertap-123",
+          deltaXIds: {
+            dxid: "delta-x",
+          },
         }),
       ],
     ]);
@@ -227,7 +311,35 @@ describe("MixpanelPersistent - Tectonic context and safe parsing", () => {
 
     expect(mixpanelPersistent.getTectonicContext(token)).toEqual({
       referrer: "deep-link",
-      heimdallReferrer: "heimdall-link",
+      originalReferrer: "https://google.com",
+      landingUrl: "vaaree://home",
+      landingParams: {
+        source: "push",
+      },
+      ttHeimdallUser: {
+        utm: "partner",
+      },
+      ttHeimdallSession: {
+        sid: "session-1",
+      },
+      ttHeimdallReferrer: {
+        ref: "affiliate",
+      },
+      ttHermesClientDeviceId: "hermes-device",
+      ttHermesClientSessionId: "hermes-session",
+      ttHermesClientInstanceId: "hermes-instance",
+      gaClientId: "ga-client",
+      gaSessionId: "ga-session",
+      gaSessionNumber: "2",
+      fbp: "fbp-123",
+      fbc: "fbc-123",
+      ptc: "ptc-123",
+      ttShopifyUserId: "shopify-user",
+      ttShopifySessionId: "shopify-session",
+      clevertapId: "clevertap-123",
+      deltaXIds: {
+        dxid: "delta-x",
+      },
     });
 
     await mixpanelPersistent.reset(token);

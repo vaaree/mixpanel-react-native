@@ -32,6 +32,35 @@ jest.mock("mixpanel-react-native/javascript/mixpanel-persistent", () => {
           }),
           getTectonicContext: jest.fn().mockReturnValue({
             referrer: "push-open",
+            originalReferrer: "https://google.com",
+            landingUrl: "vaaree://home?collection=living",
+            landingParams: {
+              collection: "living",
+            },
+            ttHeimdallUser: {
+              utm: "partner",
+            },
+            ttHeimdallSession: {
+              sid: "session-1",
+            },
+            ttHeimdallReferrer: {
+              ref: "affiliate",
+            },
+            ttHermesClientDeviceId: "hermes-device",
+            ttHermesClientSessionId: "hermes-session",
+            ttHermesClientInstanceId: "hermes-instance",
+            gaClientId: "ga-client",
+            gaSessionId: "ga-session",
+            gaSessionNumber: "3",
+            fbp: "fbp-123",
+            fbc: "fbc-123",
+            ptc: "ptc-123",
+            ttShopifyUserId: "shopify-user",
+            ttShopifySessionId: "shopify-session",
+            clevertapId: "clevertap-123",
+            deltaXIds: {
+              dxid: "delta-x",
+            },
             heimdallReferrer: "heimdall-open",
           }),
           getDistinctId: jest.fn().mockReturnValue("distinct-id-mock"),
@@ -299,9 +328,42 @@ describe("MixpanelMain", () => {
         superProp2: "value2",
         company_id: [222],
         referrer: "push-open",
+        originalReferrer: "https://google.com",
+        landingUrl: "vaaree://home?collection=living",
+        landingParams: {
+          collection: "living",
+        },
+        ttHeimdallUser: {
+          utm: "partner",
+        },
+        ttHeimdallSession: {
+          sid: "session-1",
+        },
+        ttHeimdallReferrer: {
+          ref: "affiliate",
+        },
+        ttHermesClientDeviceId: "hermes-device",
+        ttHermesClientSessionId: "hermes-session",
+        ttHermesClientInstanceId: "hermes-instance",
+        gaClientId: "ga-client",
+        gaSessionId: "ga-session",
+        gaSessionNumber: "3",
+        fbp: "fbp-123",
+        fbc: "fbc-123",
+        ptc: "ptc-123",
+        ttShopifyUserId: "shopify-user",
+        ttShopifySessionId: "shopify-session",
+        clevertapId: "clevertap-123",
+        deltaXIds: {
+          dxid: "delta-x",
+        },
         heimdallReferrer: "heimdall-open",
       })
     );
+    expect(properties.routePath).toBeUndefined();
+    expect(properties.routeParams).toBeUndefined();
+    expect(properties.deepLinkUrl).toBeUndefined();
+    expect(properties.deepLinkParams).toBeUndefined();
     expect(properties.currentUrl).toBeUndefined();
     expect(properties.currentUrlParams).toBeUndefined();
   });
@@ -309,14 +371,46 @@ describe("MixpanelMain", () => {
   it("should persist merged tectonic context", async () => {
     await mixpanelMain.setTectonicContext(token, {
       referrer: "deep-link",
-      heimdallReferrer: "heimdall-link",
+      ttHeimdallReferrer: {
+        ref: "notification",
+      },
+      gaClientId: "ga-updated",
     });
 
     expect(
       mixpanelMain.mixpanelPersistent.updateTectonicContext
     ).toHaveBeenCalledWith(token, {
       referrer: "deep-link",
-      heimdallReferrer: "heimdall-link",
+      originalReferrer: "https://google.com",
+      landingUrl: "vaaree://home?collection=living",
+      landingParams: {
+        collection: "living",
+      },
+      ttHeimdallUser: {
+        utm: "partner",
+      },
+      ttHeimdallSession: {
+        sid: "session-1",
+      },
+      ttHeimdallReferrer: {
+        ref: "notification",
+      },
+      ttHermesClientDeviceId: "hermes-device",
+      ttHermesClientSessionId: "hermes-session",
+      ttHermesClientInstanceId: "hermes-instance",
+      gaClientId: "ga-updated",
+      gaSessionId: "ga-session",
+      gaSessionNumber: "3",
+      fbp: "fbp-123",
+      fbc: "fbc-123",
+      ptc: "ptc-123",
+      ttShopifyUserId: "shopify-user",
+      ttShopifySessionId: "shopify-session",
+      clevertapId: "clevertap-123",
+      deltaXIds: {
+        dxid: "delta-x",
+      },
+      heimdallReferrer: "heimdall-open",
     });
     expect(
       mixpanelMain.mixpanelPersistent.persistTectonicContext
@@ -326,11 +420,41 @@ describe("MixpanelMain", () => {
   it("should allow null tectonic context values to clear persisted keys", async () => {
     await mixpanelMain.setTectonicContext(token, {
       referrer: null,
+      gaClientId: undefined,
+      clevertapId: null,
     });
 
     expect(
       mixpanelMain.mixpanelPersistent.updateTectonicContext
     ).toHaveBeenCalledWith(token, {
+      originalReferrer: "https://google.com",
+      landingUrl: "vaaree://home?collection=living",
+      landingParams: {
+        collection: "living",
+      },
+      ttHeimdallUser: {
+        utm: "partner",
+      },
+      ttHeimdallSession: {
+        sid: "session-1",
+      },
+      ttHeimdallReferrer: {
+        ref: "affiliate",
+      },
+      ttHermesClientDeviceId: "hermes-device",
+      ttHermesClientSessionId: "hermes-session",
+      ttHermesClientInstanceId: "hermes-instance",
+      gaClientId: "ga-client",
+      gaSessionId: "ga-session",
+      gaSessionNumber: "3",
+      fbp: "fbp-123",
+      fbc: "fbc-123",
+      ptc: "ptc-123",
+      ttShopifyUserId: "shopify-user",
+      ttShopifySessionId: "shopify-session",
+      deltaXIds: {
+        dxid: "delta-x",
+      },
       heimdallReferrer: "heimdall-open",
     });
   });
@@ -357,12 +481,17 @@ describe("MixpanelMain", () => {
           time: expect.any(Number),
           prop1: "value1",
           prop2: "value2",
+          $insert_id: expect.any(String),
           $device_id: "device-id-mock",
           $user_id: "user-id-mock",
           distinct_id: "distinct-id-mock",
           superProp1: "value1", // include super properties
           superProp2: "value2",
           referrer: "push-open",
+          originalReferrer: "https://google.com",
+          ttHeimdallReferrer: {
+            ref: "affiliate",
+          },
           heimdallReferrer: "heimdall-open",
         }),
       })
@@ -375,6 +504,14 @@ describe("MixpanelMain", () => {
       "home",
       { prop1: "value1" },
       {
+        routePath: "/home",
+        routeParams: {
+          collection: "living",
+        },
+        deepLinkUrl: "vaaree://home?source=push",
+        deepLinkParams: {
+          source: "push",
+        },
         currentUrl: "vaaree://home?collection=living",
         currentUrlParams: {
           collection: "living",
@@ -388,8 +525,17 @@ describe("MixpanelMain", () => {
       expect.objectContaining({
         event: "$mp_mobile_screen_view",
         properties: expect.objectContaining({
+          $insert_id: expect.any(String),
           screen_name: "home",
           prop1: "value1",
+          routePath: "/home",
+          routeParams: {
+            collection: "living",
+          },
+          deepLinkUrl: "vaaree://home?source=push",
+          deepLinkParams: {
+            source: "push",
+          },
           currentUrl: "vaaree://home?collection=living",
           currentUrlParams: {
             collection: "living",
@@ -417,6 +563,8 @@ describe("MixpanelMain", () => {
         event: "$mp_mobile_screen_view",
         properties: expect.not.objectContaining({
           currentUrlParams: expect.anything(),
+          routeParams: expect.anything(),
+          deepLinkParams: expect.anything(),
         }),
       })
     );

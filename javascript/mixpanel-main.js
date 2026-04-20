@@ -5,6 +5,7 @@ import { MixpanelConfig } from "./mixpanel-config";
 import { MixpanelPersistent } from "./mixpanel-persistent";
 import { MixpanelLogger } from "mixpanel-react-native/javascript/mixpanel-logger";
 import packageJson from "mixpanel-react-native/package.json";
+import { v4 as uuidv4 } from "uuid";
 
 const SCREEN_VIEW_EVENT_NAME = "$mp_mobile_screen_view";
 
@@ -18,6 +19,9 @@ const compactProperties = (properties) =>
 
 const isNonEmptyObject = (value) =>
   Boolean(value) && typeof value === "object" && Object.keys(value).length > 0;
+
+const isNonEmptyString = (value) =>
+  typeof value === "string" && value.trim().length > 0;
 
 export default class MixpanelMain {
   constructor(token, trackAutomaticEvents, storage) {
@@ -115,11 +119,25 @@ export default class MixpanelMain {
       return {};
     }
 
+    const routeParams = isNonEmptyObject(screenContext.routeParams)
+      ? screenContext.routeParams
+      : undefined;
+    const deepLinkParams = isNonEmptyObject(screenContext.deepLinkParams)
+      ? screenContext.deepLinkParams
+      : undefined;
     const currentUrlParams = isNonEmptyObject(screenContext.currentUrlParams)
       ? screenContext.currentUrlParams
       : undefined;
 
     return compactProperties({
+      routePath: isNonEmptyString(screenContext.routePath)
+        ? screenContext.routePath
+        : undefined,
+      routeParams,
+      deepLinkUrl: isNonEmptyString(screenContext.deepLinkUrl)
+        ? screenContext.deepLinkUrl
+        : undefined,
+      deepLinkParams,
       currentUrl: screenContext.currentUrl,
       currentUrlParams,
     });
@@ -145,6 +163,7 @@ export default class MixpanelMain {
       token,
       time: Date.now(),
       ...this._getStableProperties(token),
+      $insert_id: properties?.$insert_id ?? uuidv4(),
       ...properties,
       ...(eventElapsedTime !== null && {
         $duration: eventElapsedTime,

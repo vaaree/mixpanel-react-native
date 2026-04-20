@@ -161,7 +161,7 @@ This will activate JavaScript mode.
 
 #### Tectonic JavaScript mode helpers
 
-This fork adds JavaScript-mode-only helpers for persisting mobile referrer context and tracking screen views with non-persistent route context.
+This fork adds JavaScript-mode-only helpers for persisting stable mobile analytics context and tracking screen views with non-persistent route or deep-link context.
 
 ```js
 import { Mixpanel } from "mixpanel-react-native";
@@ -177,25 +177,46 @@ const mixpanel = new Mixpanel(
 await mixpanel.init();
 ```
 
-Persist inbound context from deep links or notification opens:
+Persist stable inbound or session context from deep links, push opens, or your app bootstrap layer:
 
 ```js
 await mixpanel.setTectonicContext({
   referrer: "notification-open",
-  heimdallReferrer: {
+  originalReferrer: "https://google.com",
+  landingUrl: "vaaree://home?collection=living",
+  landingParams: {
+    collection: "living",
+  },
+  ttHeimdallUser: {
+    source: "partner",
+  },
+  ttHeimdallSession: {
+    sid: "session_1",
+  },
+  ttHeimdallReferrer: {
     source: "push",
     campaign: "summer-sale",
   },
+  ttHermesClientDeviceId: "hermes-device-id",
+  clevertapId: "clevertap-profile-id",
 });
 ```
 
-Track screen views with current route context. `currentUrl` and `currentUrlParams` are attached to the event only and are not persisted:
+Track screen views with transient route or deep-link context. These fields are attached to the event only and are not persisted:
 
 ```js
 await mixpanel.trackScreenView(
   "home",
   { module: "hero-banner" },
   {
+    routePath: "/home",
+    routeParams: {
+      collection: "living",
+    },
+    deepLinkUrl: "vaaree://home?source=push",
+    deepLinkParams: {
+      source: "push",
+    },
     currentUrl: "vaaree://home?collection=living",
     currentUrlParams: {
       collection: "living",
@@ -204,7 +225,7 @@ await mixpanel.trackScreenView(
 );
 ```
 
-Inspect the stable merged properties currently known to the JavaScript-mode SDK:
+Inspect the stable merged properties currently known to the JavaScript-mode SDK. This includes Mixpanel identity and metadata plus any persisted Tectonic context you have stored:
 
 ```js
 const properties = await mixpanel.getProperties();

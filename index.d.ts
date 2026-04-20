@@ -3,10 +3,33 @@ type MixpanelProperties = {[key: string]: MixpanelType};
 
 export type TectonicContext = {
   referrer?: MixpanelType | null;
+  originalReferrer?: MixpanelType | null;
+  landingUrl?: MixpanelType | null;
+  landingParams?: MixpanelType | null;
+  ttHeimdallUser?: MixpanelType | null;
+  ttHeimdallSession?: MixpanelType | null;
   heimdallReferrer?: MixpanelType | null;
+  ttHeimdallReferrer?: MixpanelType | null;
+  ttHermesClientDeviceId?: MixpanelType | null;
+  ttHermesClientSessionId?: MixpanelType | null;
+  ttHermesClientInstanceId?: MixpanelType | null;
+  gaClientId?: MixpanelType | null;
+  gaSessionId?: MixpanelType | null;
+  gaSessionNumber?: MixpanelType | null;
+  fbp?: MixpanelType | null;
+  fbc?: MixpanelType | null;
+  ptc?: MixpanelType | null;
+  ttShopifyUserId?: MixpanelType | null;
+  ttShopifySessionId?: MixpanelType | null;
+  clevertapId?: MixpanelType | null;
+  deltaXIds?: MixpanelType | null;
 };
 
 export type ScreenContext = {
+  routePath?: string | null;
+  routeParams?: Record<string, MixpanelType> | null;
+  deepLinkUrl?: string | null;
+  deepLinkParams?: Record<string, MixpanelType> | null;
   currentUrl?: string | null;
   currentUrlParams?: Record<string, MixpanelType> | null;
 };
